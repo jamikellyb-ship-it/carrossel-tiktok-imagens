@@ -1,0 +1,22 @@
+{
+  "name": "bot-pedidos-whatsapp",
+  "version": "1.0.0",
+  "description": "Registra automaticamente os pedidos feitos a vendedores no WhatsApp numa planilha diária",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "teste": "node teste-extracao.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "qrcode-terminal": "^0.12.0",
+    "whatsapp-web.js": "^1.34.8",
+    "zod": "^4.6.7"
+  }
+}
