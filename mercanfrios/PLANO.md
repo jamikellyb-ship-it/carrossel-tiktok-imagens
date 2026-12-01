@@ -29,7 +29,7 @@ Nada abaixo será implementado sem a aprovação da Jami. As decisões D1 a D5 v
 4. **Comandos** (só para a Jami): `preço dove`, `melhor preço shampoo palmolive`, `pedidos da semana`, `resumo`, `buscar rollon nivea`.
 5. **Pedidos**: status (rascunho → enviado → confirmado → recebido/cancelado), listagem por fornecedor e semana com totais, exportação XLSX.
 6. **Logs**: cada mensagem, o JSON extraído e a decisão (salvo, revisão, rejeitado).
-7. **Testes**: catálogo de 18/05 (54 itens) + as 10 mensagens que a Jami vai mandar.
+7. **Testes**: catálogo de 18/05 (43 itens) + as 10 mensagens que a Jami vai mandar.
 
 **Aceite:**
 - Catálogo 18/05: ≥ 95% dos itens com produto, preço e quantidade da embalagem corretos; Colgate com `condicao` preenchida; nenhum item com distribuidor inventado.
