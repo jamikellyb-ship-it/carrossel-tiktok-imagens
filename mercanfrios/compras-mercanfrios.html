@@ -22,7 +22,7 @@ h1{font:800 clamp(30px,4.4vw,46px)/1.05 'Inter Tight',sans-serif;letter-spacing:
 .kpis{display:flex;flex-wrap:wrap;gap:18px;margin-top:16px}
 .kpi b{display:block;font:800 26px 'Inter Tight',sans-serif;color:#fff}.kpi span{font-size:13px;color:var(--lime)}
 .rank h2{font:700 15px Inter,sans-serif;margin:0 0 10px;color:var(--lime)}
-.rrow{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:5px 0;font-size:14px}
+.rrow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 44px;gap:10px;align-items:center;margin:5px 0;font-size:14px}
 .rrow .bar{height:16px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}.rrow .bar i{display:block;height:100%;background:var(--lime)}
 .rrow b{text-align:right;font-variant-numeric:tabular-nums}
 .rnote{font-size:13px;color:#cfe3da;margin-top:8px}
@@ -39,7 +39,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut
 .pname{font-weight:700}.pmeta{font-size:13px;color:var(--mut)}
 .save{font-size:13px;color:var(--limeink);font-weight:600}
 .lad{display:grid;gap:4px}
-.lrow{display:grid;grid-template-columns:150px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;padding:4px 8px;border-radius:6px}
+.lrow{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px;padding:4px 8px;border-radius:6px}
 .lrow.best{background:var(--best)}
 .lrow .who small{display:block;color:var(--mut);font-size:12px;line-height:1.2}
 .track{height:8px;background:var(--soft);border-radius:4px;position:relative}.track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--mut)}
@@ -73,7 +73,7 @@ textarea{width:100%;min-height:170px}
 .vstats b{display:block;font:800 20px 'Inter Tight',sans-serif}.vstats span{font-size:12px;color:var(--mut)}
 .vobs{font-size:13px;color:var(--mut)}
 @media(max-width:820px){.topgrid{grid-template-columns:1fr}.prod{grid-template-columns:1fr;gap:8px}}
-@media(max-width:600px){.lrow{grid-template-columns:110px minmax(0,1fr) 76px;padding:4px}.rrow{grid-template-columns:96px minmax(0,1fr) 36px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}}
+@media(max-width:600px){.lrow{grid-template-columns:minmax(0,130px) minmax(0,1fr) 76px;padding:4px}.rrow{grid-template-columns:minmax(0,130px) minmax(0,1fr) 36px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 4px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px}}
 </style>
 
 <header class="band top">
@@ -172,6 +172,8 @@ function chave(it){
   return cap(plain(it.nome).replace(/\s+/g,' ').trim());
 }
 const chaveDe=it=>it.ia?chave(it):chave({...analisar(it.nome),nome:it.nome});
+const empDe=(f,e)=>e||(S.forn.find(x=>plain(x.nome)===plain(f))||{}).empresa||'';
+const quem=(f,e)=>{const em=empDe(f,e);return f+(em&&plain(em)!==plain(f)?' - '+em:'')};
 const precoUn=it=>it.preco==null?null:it.unidade==='dz'?it.preco/12:it.unidade==='cx'?null:it.preco;
 const total=it=>it.n!=null&&it.preco!=null?it.n*it.preco:null;
 
@@ -202,7 +204,7 @@ function render(){
   const afazer=new Set(S.itens.filter(i=>i.situacao==='a fazer').map(i=>i.pedido)).size;
   $('kpis').innerHTML=`<div class="kpi"><b>${gs.length}</b><span>produtos</span></div><div class="kpi"><b>${r.comp}</b><span>com 2+ fornecedores</span></div><div class="kpi"><b>${esc(brl(feitos))}</b><span>em pedidos feitos</span></div><div class="kpi"><b>${afazer}</b><span>pedido(s) a fazer</span></div>`;
   const mx=r.w[0]?.[1]||1;
-  $('rank').innerHTML=r.w.length?r.w.slice(0,7).map(([f,n])=>`<div class="rrow"><span>${esc(f)}</span><span class="bar"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join(''):'<div class="rnote">Aparece quando houver o mesmo produto em 2 fornecedores.</div>';
+  $('rank').innerHTML=r.w.length?r.w.slice(0,7).map(([f,n])=>`<div class="rrow"><span>${esc(quem(f))}</span><span class="bar"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join(''):'<div class="rnote">Aparece quando houver o mesmo produto em 2 fornecedores.</div>';
   $('rnote').textContent=r.comp?`Nos ${r.comp} itens comparáveis, o mais barato sai em média ${(r.econ*100).toFixed(1).replace('.',',')}% abaixo do segundo.`:'';
   const fs=[...new Set([...S.forn.map(f=>f.nome),...S.itens.map(i=>i.fornecedor)])].sort();
   $('dlfor').innerHTML=fs.map(f=>`<option value="${esc(f)}">`).join('');
@@ -217,10 +219,10 @@ function renderComparar(gs){
   $('lista').innerHTML=l.length?l.map(g=>{
     const mx=Math.max(...g.lin.map(x=>x.pu),0.01),b=g.lin[0];
     const sem=g.todos.filter(i=>precoUn(i)==null);
-    const econ=g.lin.length>1?`<div class="save">Economia de ${esc(brl(g.lin[1].pu-b.pu))}/un comprando com ${esc(b.fornecedor)}</div>`:'';
+    const econ=g.lin.length>1?`<div class="save">Economia de ${esc(brl(g.lin[1].pu-b.pu))}/un comprando com ${esc(quem(b.fornecedor,b.empresa))}</div>`:'';
     const linhas=g.lin.map((x,i)=>{const d=i?`<small>+${esc(brl(x.pu-b.pu))} (+${((x.pu/b.pu-1)*100).toFixed(0)}%)</small>`:g.lin.length>1?'<small>melhor preço</small>':'';
-      return `<div class="lrow${i===0&&g.lin.length>1?' best':''}"><span class="who">${esc(x.fornecedor)}<small>${esc(dataBR(x.data))}${dias(x.data)>45?' (antigo)':''} · ${esc(x.situacao==='cotacao'?'cotação':x.situacao)}</small></span><span class="track"><i style="width:${x.pu/mx*100}%"></i></span><span class="pr">${esc(brl(x.pu))}${d}</span></div>`}).join('');
-    const extra=sem.length?`<div class="pmeta">Preço por caixa/display, não comparável por unidade: ${sem.map(i=>esc(i.fornecedor+' '+brl(i.preco)+'/'+(i.unidade||'?'))).join(' · ')}</div>`:'';
+      return `<div class="lrow${i===0&&g.lin.length>1?' best':''}"><span class="who">${esc(quem(x.fornecedor,x.empresa))}<small>${esc(dataBR(x.data))}${dias(x.data)>45?' (antigo)':''} · ${esc(x.situacao==='cotacao'?'cotação':x.situacao)}</small></span><span class="track"><i style="width:${x.pu/mx*100}%"></i></span><span class="pr">${esc(brl(x.pu))}${d}</span></div>`}).join('');
+    const extra=sem.length?`<div class="pmeta">Preço por caixa/display, não comparável por unidade: ${sem.map(i=>esc(quem(i.fornecedor,i.empresa)+' '+brl(i.preco)+'/'+(i.unidade||'?'))).join(' · ')}</div>`:'';
     return `<div class="prod"><div><div class="pname">${esc(g.k)}</div><div class="pmeta">${esc([...new Set(g.todos.map(i=>i.nome))].slice(0,3).join(' · '))}</div>${econ}</div><div class="lad">${linhas||'<span class="pmeta">Sem preço por unidade</span>'}${extra}</div></div>`;
   }).join(''):`<div class="empty">${q?'Nada encontrado para essa busca.':'Nenhum produto com 2 fornecedores ainda. Desmarque o filtro para ver todos.'}</div>`;
 }
@@ -236,7 +238,7 @@ function renderPedidos(){
   $('pedidos').innerHTML=ps.length?ps.map(p=>{
     const t=p.arr.reduce((s,i)=>s+(total(i)||0),0),parc=p.arr.some(i=>total(i)==null);
     const rows=p.arr.map(i=>`<tr><td data-l="Produto">${esc(i.nome)}${i.obs?`<br><span class="pmeta">${esc(i.obs)}</span>`:''}</td><td data-l="Qtd">${i.n==null?'<span class="tag warn">a definir</span>':esc(i.qtd||i.n)}</td><td class="n" data-l="Preço">${esc(brl(i.preco))}/${esc(i.unidade||'un')}</td><td class="n" data-l="Total">${esc(brl(total(i)))}</td><td data-l=""><button class="x" title="Apagar item" data-del="${esc(i.id)}">✕</button></td></tr>`).join('');
-    return `<div class="card"><div class="chead"><h3>${esc(p.h.fornecedor)}</h3><span class="sub">${esc(p.h.empresa||'')} · ${p.arr.length} itens${lanc(p.h.criado)?' · lançado em '+esc(lanc(p.h.criado)):''}</span><label class="sub" style="display:flex;gap:6px;align-items:center">Data <input type="date" data-dt="${esc(p.id)}" value="${esc(p.h.data&&p.h.data.length===10?p.h.data:'')}"></label>${p.h.data?(p.h.data.length===7?'<span class="tag warn">só mês: '+esc(dataBR(p.h.data))+'</span>':''):'<span class="tag warn">sem data</span>'}<select data-sit="${esc(p.id)}">${['a fazer','feito','recebido','cancelado'].map(s=>`<option${s===p.h.situacao?' selected':''}>${s}</option>`).join('')}</select><span class="tot">${esc(brl(t))}${parc?' +':''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="n">Preço</th><th class="n">Total</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    return `<div class="card"><div class="chead"><h3>${esc(quem(p.h.fornecedor,p.h.empresa))}</h3><span class="sub">${p.arr.length} itens${lanc(p.h.criado)?' · lançado em '+esc(lanc(p.h.criado)):''}</span><label class="sub" style="display:flex;gap:6px;align-items:center">Data <input type="date" data-dt="${esc(p.id)}" value="${esc(p.h.data&&p.h.data.length===10?p.h.data:'')}"></label>${p.h.data?(p.h.data.length===7?'<span class="tag warn">só mês: '+esc(dataBR(p.h.data))+'</span>':''):'<span class="tag warn">sem data</span>'}<select data-sit="${esc(p.id)}">${['a fazer','feito','recebido','cancelado'].map(s=>`<option${s===p.h.situacao?' selected':''}>${s}</option>`).join('')}</select><span class="tot">${esc(brl(t))}${parc?' +':''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="n">Preço</th><th class="n">Total</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }).join(''):'<div class="empty">Nenhum pedido aqui.</div>';
 }
 function renderForn(gs){
@@ -245,7 +247,7 @@ function renderForn(gs){
   const cards=nomes.map(n=>{const f=S.forn.find(x=>x.nome===n)||{nome:n};const its=S.itens.filter(i=>i.fornecedor===n);
     const comp=its.filter(i=>i.situacao==='feito'||i.situacao==='recebido').reduce((s,i)=>s+(total(i)||0),0);
     const ult=its.map(i=>i.data||'').sort().pop()||'';return {f,its:its.length,w:wins.get(n)||0,comp,ult}}).sort((a,b)=>b.w-a.w||b.comp-a.comp);
-  $('vgrid').innerHTML=cards.map(c=>`<div class="vcard"><h3>${esc(c.f.nome)}</h3><div class="sub">${esc([c.f.empresa,c.f.categoria,c.f.frequencia].filter(Boolean).join(' · '))}</div><div class="vstats"><div><b>${c.w}</b><span>itens mais baratos</span></div><div><b>${c.its}</b><span>preços registrados</span></div><div><b>${esc(brl(c.comp).replace('R$ ',''))}</b><span>R$ comprados</span></div></div><div class="vobs">Último preço: ${esc(c.ult?dataBR(c.ult):'sem data')}</div>${c.f.obs?`<div class="vobs">${esc(c.f.obs)}</div>`:''}${c.f.whatsapp?'':'<div class="vobs"><span class="tag warn">WhatsApp a cadastrar</span></div>'}</div>`).join('')||'<div class="empty">Nenhum fornecedor.</div>';
+  $('vgrid').innerHTML=cards.map(c=>`<div class="vcard"><h3>${esc(quem(c.f.nome,c.f.empresa))}</h3><div class="sub">${esc([c.f.categoria,c.f.frequencia].filter(Boolean).join(' · '))}</div><div class="vstats"><div><b>${c.w}</b><span>itens mais baratos</span></div><div><b>${c.its}</b><span>preços registrados</span></div><div><b>${esc(brl(c.comp).replace('R$ ',''))}</b><span>R$ comprados</span></div></div><div class="vobs">Último preço: ${esc(c.ult?dataBR(c.ult):'sem data')}</div>${c.f.obs?`<div class="vobs">${esc(c.f.obs)}</div>`:''}${c.f.whatsapp?'':'<div class="vobs"><span class="tag warn">WhatsApp a cadastrar</span></div>'}</div>`).join('')||'<div class="empty">Nenhum fornecedor.</div>';
 }
 
 // ---------- importar ----------
