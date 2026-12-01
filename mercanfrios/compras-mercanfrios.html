@@ -66,6 +66,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 textarea{width:100%;min-height:170px}
 .msg{padding:10px 12px;border-radius:8px;background:var(--warn);color:var(--warnink);font-size:14px;margin:10px 0}
 .empty{color:var(--mut);padding:24px 0}
+.arow{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)}
+.alarme{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;width:100%;text-align:left;margin:14px 0 0;padding:12px 14px;border-radius:10px;border:0;background:#ff6f59;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
+.alarme span{font-weight:400}
+.msgtxt{min-height:120px;font-size:15px}
+.mk .kpi b{color:var(--ink)}.mk .kpi span{color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{font:14px Inter,sans-serif;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer}
+.resp{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;min-height:60px;margin:10px 0;max-width:80ch}
+nav .badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#ff6f59;color:#fff;font-size:12px;line-height:20px;text-align:center}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:16px 0}
 .vcard{border:1px solid var(--line);border-radius:12px;padding:14px}
 .vcard h3{margin:0;font:700 17px 'Inter Tight',sans-serif}.vcard .sub{color:var(--mut);font-size:13px}
@@ -95,18 +104,39 @@ textarea{width:100%;min-height:170px}
 <main class="band" style="padding-top:8px">
   <div class="wrap">
     <nav role="tablist">
+      <button id="t-avisos" role="tab" aria-selected="false" data-v="avisos">Avisos<span class="badge" id="nav-badge" hidden></span></button>
       <button id="t-comparar" role="tab" aria-selected="true" data-v="comparar">Comparar preços</button>
+      <button id="t-montar" role="tab" aria-selected="false" data-v="montar">Montar pedido</button>
       <button id="t-pedidos" role="tab" aria-selected="false" data-v="pedidos">Pedidos</button>
+      <button id="t-perguntar" role="tab" aria-selected="false" data-v="perguntar">Perguntar</button>
       <button id="t-importar" role="tab" aria-selected="false" data-v="importar">Importar lista</button>
       <button id="t-fornecedores" role="tab" aria-selected="false" data-v="fornecedores">Fornecedores</button>
     </nav>
+    <button id="alarme" class="alarme" hidden></button>
     <div id="status" class="msg" hidden></div>
+
+    <section id="v-avisos" hidden><div id="avisos"></div></section>
+
+    <section id="v-montar" hidden>
+      <p style="margin:16px 0 0;max-width:70ch">Escreva o que precisa comprar, um item por linha, com a quantidade se souber. O sistema escolhe o fornecedor mais barato de cada item e monta a mensagem de cada vendedor.</p>
+      <textarea id="mtxt" style="margin-top:12px" placeholder="Ex.:&#10;rollon nivea 5dz&#10;shampoo monange 325ml 10dz&#10;aerosol rexona 5dz&#10;esmalte impala 24un"></textarea>
+      <div class="bar2"><button class="btn pri" id="montar">Montar pedido</button><button class="btn" id="montaria">Achar os não encontrados com IA</button></div>
+      <div id="mres"></div>
+    </section>
+
+    <section id="v-perguntar" hidden>
+      <form id="pform" class="bar2" style="margin-top:16px"><input id="pq" type="text" style="flex:1;min-width:240px" placeholder="Pergunte sobre preços, pedidos e fornecedores"><button class="btn pri">Perguntar</button></form>
+      <div class="chips" id="pchips"><button type="button" data-q="Quem vende Nivea mais barato? Liste cada produto Nivea.">Quem vende Nivea mais barato?</button><button type="button" data-q="Quanto já comprei de cada fornecedor e em quais datas?">Quanto comprei de cada fornecedor?</button><button type="button" data-q="Quais itens o Daniel tem mais barato que os outros?">O que o Daniel tem mais barato?</button><button type="button" data-q="Quais desodorantes estão mais baratos e com quem?">Desodorantes mais baratos</button><button type="button" data-q="Quais pedidos ainda estão a fazer e o que falta definir?">O que falta fazer?</button></div>
+      <div class="resp" id="pres">A resposta aparece aqui. A IA usa só os preços e pedidos salvos no sistema.</div>
+    </section>
 
     <section id="v-comparar">
       <div class="bar2">
         <label class="chk"><input id="multi" type="checkbox" checked> Só produtos com 2 ou mais fornecedores</label>
         <button class="btn" id="csv">Baixar planilha (CSV)</button>
+        <button class="btn" id="juntar">Juntar nomes parecidos com IA</button>
       </div>
+      <div id="jres"></div>
       <div id="lista"></div>
     </section>
 
@@ -171,7 +201,8 @@ function chave(it){
   if(tipo&&marca) return (tipo+' '+cap(plain(marca))+(DESOD(tipo)||!it.tamanho?'':' '+plain(it.tamanho))).trim();
   return cap(plain(it.nome).replace(/\s+/g,' ').trim());
 }
-const chaveDe=it=>it.ia?chave(it):chave({...analisar(it.nome),nome:it.nome});
+const chaveBase=it=>it.ia?chave(it):chave({...analisar(it.nome),nome:it.nome});
+const chaveDe=it=>{const k=chaveBase(it);return S.alias[k]||k};
 const empDe=(f,e)=>e||(S.forn.find(x=>plain(x.nome)===plain(f))||{}).empresa||'';
 const quem=(f,e)=>{const em=empDe(f,e);return f+(em&&plain(em)!==plain(f)?' - '+em:'')};
 const precoUn=it=>it.preco==null?null:it.unidade==='dz'?it.preco/12:it.unidade==='cx'?null:it.preco;
@@ -203,6 +234,7 @@ function render(){
   const feitos=S.itens.filter(i=>i.situacao==='feito'||i.situacao==='recebido').reduce((s,i)=>s+(total(i)||0),0);
   const afazer=new Set(S.itens.filter(i=>i.situacao==='a fazer').map(i=>i.pedido)).size;
   $('kpis').innerHTML=`<div class="kpi"><b>${gs.length}</b><span>produtos</span></div><div class="kpi"><b>${r.comp}</b><span>com 2+ fornecedores</span></div><div class="kpi"><b>${esc(brl(feitos))}</b><span>em pedidos feitos</span></div><div class="kpi"><b>${afazer}</b><span>pedido(s) a fazer</span></div>`;
+  if(S.view==='montar'&&S.mont.length)renderMontar();
   const mx=r.w[0]?.[1]||1;
   $('rank').innerHTML=r.w.length?r.w.slice(0,7).map(([f,n])=>`<div class="rrow"><span>${esc(quem(f))}</span><span class="bar"><i style="width:${n/mx*100}%"></i></span><b>${n}</b></div>`).join(''):'<div class="rnote">Aparece quando houver o mesmo produto em 2 fornecedores.</div>';
   $('rnote').textContent=r.comp?`Nos ${r.comp} itens comparáveis, o mais barato sai em média ${(r.econ*100).toFixed(1).replace('.',',')}% abaixo do segundo.`:'';
@@ -211,6 +243,9 @@ function render(){
   if(S.view==='comparar')renderComparar(gs);
   if(S.view==='pedidos')renderPedidos();
   if(S.view==='fornecedores')renderForn(gs);
+  const n=renderAvisos(avisos(gs)),rp=S.ultAvisos.repo.length;
+  $('nav-badge').hidden=!n;$('nav-badge').textContent=n;
+  $('alarme').hidden=!rp||S.view==='avisos';$('alarme').innerHTML=rp?`Hora de recomprar: ${rp} item(ns) com ${REPO} dias ou mais desde o pedido <span>Ver avisos e montar o pedido</span>`:'';
 }
 function renderComparar(gs){
   const q=S.q,multi=$('multi').checked;
@@ -238,7 +273,7 @@ function renderPedidos(){
   $('pedidos').innerHTML=ps.length?ps.map(p=>{
     const t=p.arr.reduce((s,i)=>s+(total(i)||0),0),parc=p.arr.some(i=>total(i)==null);
     const rows=p.arr.map(i=>`<tr><td data-l="Produto">${esc(i.nome)}${i.obs?`<br><span class="pmeta">${esc(i.obs)}</span>`:''}</td><td data-l="Qtd">${i.n==null?'<span class="tag warn">a definir</span>':esc(i.qtd||i.n)}</td><td class="n" data-l="Preço">${esc(brl(i.preco))}/${esc(i.unidade||'un')}</td><td class="n" data-l="Total">${esc(brl(total(i)))}</td><td data-l=""><button class="x" title="Apagar item" data-del="${esc(i.id)}">✕</button></td></tr>`).join('');
-    return `<div class="card"><div class="chead"><h3>${esc(quem(p.h.fornecedor,p.h.empresa))}</h3><span class="sub">${p.arr.length} itens${lanc(p.h.criado)?' · lançado em '+esc(lanc(p.h.criado)):''}</span><label class="sub" style="display:flex;gap:6px;align-items:center">Data <input type="date" data-dt="${esc(p.id)}" value="${esc(p.h.data&&p.h.data.length===10?p.h.data:'')}"></label>${p.h.data?(p.h.data.length===7?'<span class="tag warn">só mês: '+esc(dataBR(p.h.data))+'</span>':''):'<span class="tag warn">sem data</span>'}<select data-sit="${esc(p.id)}">${['a fazer','feito','recebido','cancelado'].map(s=>`<option${s===p.h.situacao?' selected':''}>${s}</option>`).join('')}</select><span class="tot">${esc(brl(t))}${parc?' +':''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="n">Preço</th><th class="n">Total</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    return `<div class="card"><div class="chead"><h3>${esc(quem(p.h.fornecedor,p.h.empresa))}</h3><span class="sub">${p.arr.length} ${p.arr.length===1?'item':'itens'}${lanc(p.h.criado)?' · lançado em '+esc(lanc(p.h.criado)):''}</span><label class="sub" style="display:flex;gap:6px;align-items:center">Data <input type="date" data-dt="${esc(p.id)}" value="${esc(p.h.data&&p.h.data.length===10?p.h.data:'')}"></label>${p.h.data?(p.h.data.length===7?'<span class="tag warn">só mês: '+esc(dataBR(p.h.data))+'</span>':''):'<span class="tag warn">sem data</span>'}<select data-sit="${esc(p.id)}">${['a fazer','feito','recebido','cancelado'].map(s=>`<option${s===p.h.situacao?' selected':''}>${s}</option>`).join('')}</select><span class="tot">${esc(brl(t))}${parc?' +':''}</span></div><div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Qtd</th><th class="n">Preço</th><th class="n">Total</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }).join(''):'<div class="empty">Nenhum pedido aqui.</div>';
 }
 function renderForn(gs){
@@ -249,6 +284,115 @@ function renderForn(gs){
     const ult=its.map(i=>i.data||'').sort().pop()||'';return {f,its:its.length,w:wins.get(n)||0,comp,ult}}).sort((a,b)=>b.w-a.w||b.comp-a.comp);
   $('vgrid').innerHTML=cards.map(c=>`<div class="vcard"><h3>${esc(quem(c.f.nome,c.f.empresa))}</h3><div class="sub">${esc([c.f.categoria,c.f.frequencia].filter(Boolean).join(' · '))}</div><div class="vstats"><div><b>${c.w}</b><span>itens mais baratos</span></div><div><b>${c.its}</b><span>preços registrados</span></div><div><b>${esc(brl(c.comp).replace('R$ ',''))}</b><span>R$ comprados</span></div></div><div class="vobs">Último preço: ${esc(c.ult?dataBR(c.ult):'sem data')}</div>${c.f.obs?`<div class="vobs">${esc(c.f.obs)}</div>`:''}${c.f.whatsapp?'':'<div class="vobs"><span class="tag warn">WhatsApp a cadastrar</span></div>'}</div>`).join('')||'<div class="empty">Nenhum fornecedor.</div>';
 }
+
+// ---------- avisos: reposição 30 dias, alto giro, preço subiu, promoção, preço velho ----------
+const REPO=30;
+const unid=it=>it.n==null?0:it.unidade==='dz'?it.n*12:it.unidade==='cx'?0:it.n;
+const comprado=it=>(it.situacao==='feito'||it.situacao==='recebido');
+function avisos(gs){
+  const best=new Map(gs.map(g=>[g.k,g.lin]));
+  const pend=new Set(S.itens.filter(i=>i.situacao==='a fazer').map(chaveDe));
+  const ult=new Map(),giro=new Map();
+  for(const it of S.itens){if(!comprado(it))continue;const k=chaveDe(it);
+    const g=giro.get(k)||{un:0,ped:new Set()};g.un+=unid(it);g.ped.add(it.pedido);giro.set(k,g);
+    if(!it.data)continue;const o=ult.get(k);if(!o||it.data>o.data)ult.set(k,it)}
+  const repo=[...ult].map(([k,it])=>({k,it,d:dias(it.data)})).filter(x=>x.d>=REPO&&!pend.has(x.k)).sort((a,b)=>b.d-a.d);
+  const emRepo=new Set(repo.map(x=>x.k));
+  const altoGiro=[...giro].map(([k,g])=>({k,un:g.un,ped:g.ped.size})).filter(x=>x.un>=48&&!emRepo.has(x.k)&&!pend.has(x.k)).sort((a,b)=>b.un-a.un).slice(0,12);
+  const sub=[];const hist=new Map();
+  for(const it of S.itens){const pu=precoUn(it);if(pu==null||!it.data)continue;const key=chaveDe(it)+'\u0001'+it.fornecedor;if(!hist.has(key))hist.set(key,[]);hist.get(key).push({...it,pu})}
+  for(const [key,arr] of hist){arr.sort((a,b)=>a.data.localeCompare(b.data));const a=arr.at(-2),b=arr.at(-1);if(a&&b&&a.data<b.data&&b.pu>a.pu*1.05)sub.push({k:key.split('\u0001')[0],a,b,p:(b.pu/a.pu-1)*100})}
+  const promo=S.itens.filter(i=>i.validade&&dias(i.validade)>=-3&&dias(i.validade)<=0).map(i=>({i,falta:-dias(i.validade)}));
+  const velhos=gs.filter(g=>g.lin.length>1&&dias(g.lin[0].data)>45).length;
+  const semData=new Set(S.itens.filter(i=>comprado(i)&&!i.data).map(i=>i.pedido)).size;
+  return {repo,altoGiro,sub,promo,velhos,semData,best};
+}
+function linhaMelhor(lin){if(!lin||!lin.length)return 'sem preço registrado';const b=lin[0];return `melhor preço agora: ${brl(b.pu)} com ${quem(b.fornecedor,b.empresa)}`}
+function renderAvisos(a){
+  const n=a.repo.length+a.sub.length+a.promo.length;
+  const bloco=(t,sub,html)=>`<div class="card"><div class="chead"><h3>${t}</h3><span class="sub">${sub}</span></div><div style="padding:6px 14px 12px">${html}</div></div>`;
+  let h='';
+  h+=bloco(`Hora de recomprar (${a.repo.length})`,`itens com ${REPO} dias ou mais desde o último pedido`,a.repo.length?a.repo.map(x=>`<div class="arow"><b>${esc(x.k)}</b><span class="pmeta">Último pedido ${esc(dataBR(x.it.data))} (há ${x.d} dias) com ${esc(quem(x.it.fornecedor,x.it.empresa))}${x.it.qtd?' · '+esc(x.it.qtd):''} · ${esc(linhaMelhor(a.best.get(x.k)))}</span></div>`).join('')+`<div class="bar2"><button class="btn pri" data-montar="repo">Montar pedido com estes itens</button></div>`:'<div class="pmeta">Nada vencido. Pedidos sem data não entram no alarme'+(a.semData?` (${a.semData} pedido(s) sem data: preencha na aba Pedidos)`:'')+'.</div>');
+  h+=bloco(`Sugestão: itens de alto giro (${a.altoGiro.length})`,'os que você mais compra em quantidade; estimativa pelas suas compras, não pelas vendas',a.altoGiro.length?a.altoGiro.map(x=>`<div class="arow"><b>${esc(x.k)}</b><span class="pmeta">${x.un} un compradas em ${x.ped} pedido(s) · ${esc(linhaMelhor(a.best.get(x.k)))}</span></div>`).join('')+`<div class="bar2"><button class="btn" data-montar="giro">Incluir no pedido</button></div>`:'<div class="pmeta">Ainda não há compras suficientes para estimar.</div>');
+  h+=bloco(`Preço subiu (${a.sub.length})`,'mesmo fornecedor, mais de 5% acima da vez anterior',a.sub.length?a.sub.sort((x,y)=>y.p-x.p).map(x=>`<div class="arow"><b>${esc(x.k)}</b><span class="pmeta">${esc(quem(x.b.fornecedor,x.b.empresa))}: ${esc(brl(x.a.pu))} em ${esc(dataBR(x.a.data))} → <span style="color:var(--coral);font-weight:600">${esc(brl(x.b.pu))} (+${x.p.toFixed(0)}%)</span> em ${esc(dataBR(x.b.data))}</span></div>`).join(''):'<div class="pmeta">Nenhum aumento encontrado. Aparece quando o mesmo fornecedor manda preço novo com data.</div>');
+  if(a.promo.length)h+=bloco(`Promoção vencendo (${a.promo.length})`,'validade em até 3 dias',a.promo.map(x=>`<div class="arow"><b>${esc(x.i.nome)}</b><span class="pmeta">${esc(quem(x.i.fornecedor,x.i.empresa))} · ${esc(brl(x.i.preco))} · vence ${esc(dataBR(x.i.validade))}${x.falta?' (faltam '+x.falta+' dias)':' (hoje)'}</span></div>`).join(''));
+  if(a.velhos)h+=`<div class="pmeta" style="margin:8px 0">${a.velhos} produto(s) com o melhor preço registrado há mais de 45 dias. Vale pedir preço novo antes de comprar.</div>`;
+  $('avisos').innerHTML=h;
+  S.ultAvisos=a;return n;
+}
+$('avisos').addEventListener('click',e=>{const t=e.target.dataset.montar;if(!t||!S.ultAvisos)return;
+  const ls=t==='repo'?S.ultAvisos.repo.map(x=>x.k+(x.it.qtd?' '+x.it.qtd:'')):S.ultAvisos.altoGiro.map(x=>x.k);
+  $('mtxt').value=($('mtxt').value.trim()?$('mtxt').value.trim()+'\n':'')+ls.join('\n');abrir('montar');montar()});
+$('alarme').addEventListener('click',()=>abrir('avisos'));
+
+// ---------- montar pedido ótimo ----------
+S.mont=[];
+function lerLinha(l){const m=l.match(/(\d+(?:[.,]\d+)?)\s*(dz|duzias?|un|cx|caixas?|fd|fardos?|pct)\b/i)||l.match(/(?:^|\s)(\d+)\s*$/);
+  const qtd=m?m[0].trim():'';const prod=(m?l.replace(m[0],' '):l).replace(/\s+/g,' ').trim();
+  let n=null;if(m){const v=+m[1].replace(',','.'),u=(m[2]||'un').toLowerCase();n=/^d/.test(u)?v*12:/^(un)/.test(u)||!m[2]?v:null}
+  return {linha:l,prod,qtd,n}}
+function opcoes(prod,gs){const ws=plain(prod).replace(/-/g,'').split(/\s+/).filter(w=>w.length>1);if(!ws.length)return [];
+  return gs.map(g=>{const t=plain(g.k+' '+g.todos.map(i=>i.nome).join(' ')).replace(/-/g,'');const hit=ws.filter(w=>t.includes(w)).length;return {g,hit}})
+    .filter(x=>x.hit===ws.length&&x.g.lin.length).sort((a,b)=>b.g.lin.length-a.g.lin.length||a.g.k.length-b.g.k.length).slice(0,6).map(x=>x.g.k)}
+function montar(){const gs=grupos();S.mont=$('mtxt').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const x=lerLinha(l);x.opts=opcoes(x.prod,gs);x.esc=x.opts[0]||'';return x});renderMontar()}
+async function montarIA(){if(!sample)return aviso('A IA não está disponível aqui.');const faltam=S.mont.filter(x=>!x.esc);if(!faltam.length)return aviso('Todos os itens já foram encontrados.');
+  const keys=grupos().filter(g=>g.lin.length).map(g=>g.k);$('montaria').disabled=true;
+  try{const r=await sample.json(`Associe cada item pedido ao produto do catálogo que é o mesmo (mesmo tipo, marca e tamanho). Use só nomes EXATOS da lista CATÁLOGO. Se não houver, use "".
+Responda só um array JSON [{"i": número do item, "produto": nome do catálogo ou ""}].
+ITENS:\n${faltam.map((x,i)=>i+': '+x.prod).join('\n')}\nCATÁLOGO:\n${keys.join('\n')}`,{modelTier:'default'});
+    for(const o of Array.isArray(r)?r:[]){const x=faltam[o.i];if(x&&keys.includes(o.produto)){x.opts=[o.produto,...x.opts];x.esc=o.produto}}
+    renderMontar()}catch(e){aviso('A IA não conseguiu: '+(e.message||e.code))}$('montaria').disabled=false}
+function renderMontar(){
+  if(!S.mont.length){$('mres').innerHTML='';return}
+  const lin=new Map(grupos().map(g=>[g.k,g.lin]));const porF=new Map();let econ=0,tot=0;
+  const linhas=S.mont.map((x,i)=>{const l=lin.get(x.esc)||[];const b=l[0];
+    if(b){const f=quem(b.fornecedor,b.empresa);if(!porF.has(f))porF.set(f,{nome:b.fornecedor,emp:b.empresa,its:[]});porF.get(f).its.push({x,b});if(x.n!=null){tot+=x.n*b.pu;if(l[1])econ+=x.n*(l[1].pu-b.pu)}}
+    return `<tr><td data-l="Pedido">${esc(x.linha)}</td><td data-l="Produto">${x.opts.length?`<select data-mo="${i}">${x.opts.map(o=>`<option${o===x.esc?' selected':''}>${esc(o)}</option>`).join('')}<option value="">(nenhum)</option></select>`:'<span class="tag warn">não encontrado</span>'}</td><td data-l="Melhor">${b?esc(quem(b.fornecedor,b.empresa)):'—'}</td><td class="n" data-l="Preço">${b?esc(brl(b.pu)):'—'}${l[1]?`<br><span class="pmeta">2º: ${esc(brl(l[1].pu))} ${esc(l[1].fornecedor)}</span>`:''}</td></tr>`}).join('');
+  const cards=[...porF].map(([f,o])=>{const msg=`Bom dia, ${o.nome}! Pedido do Mercanfrios:\n${o.its.map(({x,b})=>`- ${x.qtd||'qtd ?'} ${x.esc}`).join('\n')}\nObrigada!`;const sub=o.its.reduce((s,{x,b})=>s+(x.n!=null?x.n*b.pu:0),0);
+    return `<div class="card"><div class="chead"><h3>${esc(f)}</h3><span class="sub">${o.its.length} ${o.its.length===1?'item':'itens'}</span><span class="tot">${esc(brl(sub))}</span></div><div style="padding:10px 14px"><textarea readonly class="msgtxt">${esc(msg)}</textarea><div class="bar2"><button class="btn" data-copiar>Copiar mensagem</button></div></div></div>`}).join('');
+  $('mres').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Você pediu</th><th>Produto encontrado</th><th>Mais barato</th><th class="n">Preço/un</th></tr></thead><tbody>${linhas}</tbody></table></div>
+  <div class="kpis mk"><div class="kpi"><b>${esc(brl(tot))}</b><span>total estimado (itens com quantidade)</span></div><div class="kpi"><b>${esc(brl(econ))}</b><span>economia vs. 2º mais barato</span></div><div class="kpi"><b>${porF.size}</b><span>fornecedor(es)</span></div></div>
+  ${cards}<div class="bar2"><button class="btn pri" id="msalvar"${porF.size?'':' disabled'}>Salvar como pedidos a fazer</button><span class="pmeta">A mensagem não é enviada: você copia e manda pelo WhatsApp.</span></div>`;
+}
+$('montar').addEventListener('click',montar);$('montaria').addEventListener('click',montarIA);
+$('mres').addEventListener('change',e=>{const i=e.target.dataset.mo;if(i!=null){S.mont[i].esc=e.target.value;renderMontar()}});
+$('mres').addEventListener('click',async e=>{
+  if(e.target.dataset.copiar!=null){const t=e.target.closest('.card').querySelector('textarea');try{await navigator.clipboard.writeText(t.value);e.target.textContent='Copiado'}catch{t.select();e.target.textContent='Selecionado: copie com Ctrl+C'}return}
+  if(e.target.id!=='msalvar'||!db)return;e.target.disabled=true;const lin=new Map(grupos().map(g=>[g.k,g.lin]));const d=hoje();let c=0;
+  try{for(const x of S.mont){const b=(lin.get(x.esc)||[])[0];if(!b)continue;const a=analisar(x.esc);
+    await db.collection('itens').add({nome:x.esc,...a,variante:'',qtd:x.qtd||'a definir',n:x.n,preco:b.pu,unidade:'un',fornecedor:b.fornecedor,empresa:empDe(b.fornecedor,b.empresa),data:d,situacao:'a fazer',pedido:b.fornecedor+'|'+d+'|a fazer',obs:'Montado pelo pedido ótimo',criado:Date.now()});c++}
+    aviso(c+' itens salvos em Pedidos (a fazer).')}catch(err){aviso('Não salvei: '+err.message);e.target.disabled=false}});
+
+// ---------- perguntar ----------
+let pAbort=null;
+async function perguntar(q){if(!q)return;if(!sample)return aviso('A IA não está disponível aqui.');
+  pAbort?.abort();pAbort=new AbortController();$('pres').textContent='Pensando…';
+  const dados=S.itens.map(i=>[i.data||'sem data',quem(i.fornecedor,i.empresa),i.situacao,chaveDe(i),i.nome,i.qtd||'',i.preco??'',i.unidade||'un',i.obs||''].join(';')).join('\n');
+  try{await sample(`Você é a assistente de compras da Jami, compradora de cosméticos e higiene do supermercado Mercanfrios (Cafarnaum, BA). Hoje é ${dataBR(hoje())}.
+Responda em português simples e curto, com listas quando ajudar. Use SOMENTE os dados abaixo; se não estiverem lá, diga que não há registro. Sempre diga o vendedor - empresa, o preço e a data do preço. Preço com unidade "dz" é por dúzia (divida por 12 para unidade); "cx" é por caixa. Situação: feito/recebido = comprado; a fazer = ainda não pedido; cotacao = só tabela de preço.
+DADOS (data;vendedor - empresa;situação;produto;nome original;qtd;preço;unidade;obs):
+${dados}
+
+PERGUNTA: ${q}`,{signal:pAbort.signal,modelTier:'default',onText:({text})=>{$('pres').textContent=text}})}
+  catch(e){if(e.name!=='AbortError'&&e.code!=='aborted')$('pres').textContent=e.code==='not_granted'?'A IA não foi autorizada nesta página.':'Não consegui responder: '+(e.message||e.code)}}
+$('pform').addEventListener('submit',e=>{e.preventDefault();perguntar($('pq').value.trim())});
+$('pchips').addEventListener('click',e=>{const t=e.target.closest('[data-q]');if(!t)return;$('pq').value=t.dataset.q;perguntar(t.dataset.q)});
+
+// ---------- juntar nomes com IA ----------
+S.alias={};S.sugest=[];
+async function juntar(){if(!sample)return aviso('A IA não está disponível aqui.');
+  const keys=grupos().map(g=>g.k);$('juntar').disabled=true;$('jres').innerHTML='<div class="pmeta">A IA está comparando os nomes…</div>';
+  try{const r=await sample.json(`Lista de produtos de cosméticos/higiene de um supermercado, escritos de jeitos diferentes por vendedores diferentes.
+Agrupe SÓ os nomes que são exatamente o mesmo produto (mesmo tipo, marca e tamanho; fragrância pode variar). Abreviações comuns: Sh=Shampoo, Cond=Condicionador, Cr Pent=Creme de pentear, Des/Deo/Dsd=Desodorante, Sab=Sabonete, Hid=Hidratante, Abs=Absorvente.
+Use os nomes EXATOS da lista. Ignore os que não têm par. Responda só um array JSON [{"nome": nome claro do produto, "chaves": [nomes da lista]}].
+LISTA:\n${keys.join('\n')}`,{modelTier:'complex'});
+    S.sugest=(Array.isArray(r)?r:[]).map(g=>({nome:String(g.nome||''),chaves:(g.chaves||[]).filter(k=>keys.includes(k))})).filter(g=>g.nome&&g.chaves.length>1);
+    $('jres').innerHTML=S.sugest.length?`<div class="card"><div class="chead"><h3>A IA sugere juntar (${S.sugest.length})</h3><span class="sub">desmarque o que não for o mesmo produto</span></div><div style="padding:6px 14px 12px">${S.sugest.map((g,i)=>`<label class="arow" style="display:flex;gap:10px"><input type="checkbox" data-sg="${i}" checked><span><b>${esc(g.nome)}</b><span class="pmeta" style="display:block">${g.chaves.map(esc).join(' · ')}</span></span></label>`).join('')}<div class="bar2"><button class="btn pri" id="jsalvar">Salvar agrupamentos</button></div></div></div>`:'<div class="pmeta">A IA não achou nomes para juntar.</div>';
+  }catch(e){$('jres').innerHTML='';aviso('A IA não conseguiu: '+(e.message||e.code))}$('juntar').disabled=false}
+$('juntar').addEventListener('click',juntar);
+$('jres').addEventListener('click',async e=>{if(e.target.id!=='jsalvar'||!db)return;e.target.disabled=true;let c=0;
+  try{for(const [i,g] of S.sugest.entries()){if(!document.querySelector(`[data-sg="${i}"]`).checked)continue;for(const k of g.chaves){if(k!==g.nome){await db.collection('apelidos').add({de:k,para:g.nome});c++}}}
+    $('jres').innerHTML=`<div class="pmeta">${c} nomes agrupados. A comparação já foi atualizada.</div>`}catch(err){aviso('Não salvei: '+err.message);e.target.disabled=false}});
 
 // ---------- importar ----------
 let imgs=[];
@@ -268,14 +412,14 @@ async function lerIA(){
   const txt=$('itxt').value.trim();if(!txt&&!imgs.length)return aviso('Cole um texto ou escolha uma foto.');
   $('ler').disabled=true;$('ler').textContent='Lendo…';
   const prompt=`Você organiza listas de compras de um supermercado no Brasil (cosméticos e higiene). Extraia cada item da lista abaixo${imgs.length?' e das imagens':''}.
-Responda APENAS um array JSON. Cada item: {"nome": texto do produto como veio, "tipo": um de [${TIPOS.map(t=>t[1]).join(', ')}] ou "" se for outro, "marca": marca ou "", "tamanho": ex "50ml","400ml","90g" ou "", "variante": fragrância/tipo ou "", "qtd": quantidade como escrita ("5dz","2cx","a definir"), "n": número de unidades de cobrança (ex. 5dz com preço por unidade = 60; 2cx com preço por caixa = 2) ou null se não houver quantidade, "preco": número em reais ou null, "unidade": "un" se o preço é por unidade, "dz" se por dúzia, "cx" se por caixa/display/fardo, "obs": condições (faixa, promoção, validade) ou ""}.
+Responda APENAS um array JSON. Cada item: {"nome": texto do produto como veio, "tipo": um de [${TIPOS.map(t=>t[1]).join(', ')}] ou "" se for outro, "marca": marca ou "", "tamanho": ex "50ml","400ml","90g" ou "", "variante": fragrância/tipo ou "", "qtd": quantidade como escrita ("5dz","2cx","a definir"), "n": número de unidades de cobrança (ex. 5dz com preço por unidade = 60; 2cx com preço por caixa = 2) ou null se não houver quantidade, "preco": número em reais ou null, "unidade": "un" se o preço é por unidade, "dz" se por dúzia, "cx" se por caixa/display/fardo, "obs": condições (faixa, promoção) ou "", "validade": data de validade da promoção no formato AAAA-MM-DD ou ""}.
 Não invente preço nem quantidade: use null. Não junte itens diferentes.
 LISTA:
 ${txt}`;
   try{
     const r=await sample.json(prompt,{images:imgs.length?imgs:undefined,modelTier:'default'});
     if(!Array.isArray(r))throw {message:'resposta inesperada'};
-    S.draft=r.map(x=>({nome:String(x.nome||''),tipo:String(x.tipo||''),marca:String(x.marca||''),tamanho:String(x.tamanho||''),variante:String(x.variante||''),qtd:String(x.qtd||''),n:typeof x.n==='number'?x.n:null,preco:typeof x.preco==='number'?x.preco:null,unidade:['un','dz','cx'].includes(x.unidade)?x.unidade:'un',obs:String(x.obs||'')}));
+    S.draft=r.map(x=>({nome:String(x.nome||''),tipo:String(x.tipo||''),marca:String(x.marca||''),tamanho:String(x.tamanho||''),variante:String(x.variante||''),qtd:String(x.qtd||''),n:typeof x.n==='number'?x.n:null,preco:typeof x.preco==='number'?x.preco:null,unidade:['un','dz','cx'].includes(x.unidade)?x.unidade:'un',obs:String(x.obs||''),validade:/^\d{4}-\d{2}-\d{2}$/.test(x.validade||'')?x.validade:''}));
     renderPrev();
   }catch(e){aviso(e.code==='not_granted'?'A leitura com IA não foi autorizada. Use "Ler sem IA".':'Não consegui ler: '+(e.message||e.code)+'. Tente "Ler sem IA".')}
   $('ler').disabled=false;$('ler').textContent='Ler com IA';
@@ -311,8 +455,9 @@ $('pedidos').addEventListener('change',async e=>{const dt=e.target.dataset.dt;if
 $('pedidos').addEventListener('click',async e=>{const id=e.target.dataset.del;if(!id||!db)return;
   const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Apagar?';setTimeout(()=>{b.dataset.c='';b.textContent='✕'},3000);return}
   try{await db.collection('itens').doc(id).delete()}catch(err){aviso('Não apaguei: '+err.message)}});
-document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{S.view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));['comparar','pedidos','importar','fornecedores'].forEach(v=>$('v-'+v).hidden=v!==S.view);render()}));
-$('q').addEventListener('input',e=>{S.q=e.target.value;if(S.view==='importar'||S.view==='fornecedores')document.querySelector('[data-v=comparar]').click();else render()});
+function abrir(v){S.view=v;document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));['avisos','comparar','montar','pedidos','perguntar','importar','fornecedores'].forEach(x=>$('v-'+x).hidden=x!==v);render()}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>abrir(b.dataset.v)));
+$('q').addEventListener('input',e=>{S.q=e.target.value;if(!['comparar','pedidos'].includes(S.view))abrir('comparar');else render()});
 $('multi').addEventListener('change',render);$('fsit').addEventListener('change',render);
 $('csv').addEventListener('click',async()=>{
   const cols=['data','fornecedor','empresa','situacao','nome','chave','qtd','n','preco','unidade','obs'];
@@ -330,6 +475,7 @@ render();
   const t=setTimeout(()=>aviso('Os dados estão demorando para carregar…'),10000);
   db.collection('itens').onSnapshot(s=>{clearTimeout(t);S.itens=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{clearTimeout(t);aviso('Erro ao ler os dados: '+e.message)});
   db.collection('fornecedores').onSnapshot(s=>{S.forn=s.docs.map(d=>({id:d.id,...d.data()}));render()});
+  db.collection('apelidos').onSnapshot(s=>{S.alias={};for(const d of s.docs){const x=d.data();if(x.de&&x.para)S.alias[x.de]=x.para}render()});
 })();
 }
 </script>
