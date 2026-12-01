@@ -4,7 +4,7 @@ import fs from "node:fs";
 import qrcode from "qrcode-terminal";
 import pkg from "whatsapp-web.js";
 import { extrairPedido } from "./extrair.js";
-import { registrar, itensDoDia, resumo, removerUltimoPedido, ARQUIVO, hoje } from "./planilha.js";
+import { registrar, itensDoDia, resumo, removerUltimoPedido, buscar, textoBusca, ARQUIVO, hoje } from "./planilha.js";
 
 const { Client, LocalAuth, MessageMedia } = pkg;
 
@@ -73,10 +73,14 @@ client.on("message_create", async (msg) => {
 
 async function comando(msg) {
   const texto = msg.body.trim().toLowerCase();
-  if (texto.startsWith("✅") || texto.startsWith("📋")) return; // respostas do próprio bot
+  if (/^(✅|📋|🔎|↩️)/u.test(texto)) return; // respostas do próprio bot
   if (texto === "!pedidos" || texto.startsWith("!pedidos ")) {
     const dia = texto.split(" ")[1] || hoje(); // !pedidos 2026-11-29
     return msg.reply(resumo(await itensDoDia(dia), dia));
+  }
+  if (texto.startsWith("!buscar ") || texto.startsWith("?")) {
+    const consulta = msg.body.trim().replace(/^!buscar\s+|^\?\s*/i, ""); // !buscar rollon nivea, aerosol nivea
+    return msg.reply(textoBusca(await buscar(consulta)));
   }
   if (texto === "!planilha") {
     if (!fs.existsSync(ARQUIVO)) return msg.reply("Ainda não há planilha.");
@@ -87,7 +91,7 @@ async function comando(msg) {
     return msg.reply(n ? `↩️ Removi o último pedido (${n} item(ns)).` : "Nada para desfazer hoje.");
   }
   if (texto === "!ajuda") {
-    return msg.reply("Comandos:\n!pedidos — lista de hoje\n!pedidos AAAA-MM-DD — outro dia\n!planilha — recebe o Excel\n!desfazer — apaga o último pedido registrado");
+    return msg.reply("Comandos:\n!pedidos — lista de hoje\n!pedidos AAAA-MM-DD — outro dia\n!planilha — recebe o Excel\n!desfazer — apaga o último pedido registrado\n!buscar produto — em qual vendedor pedi (ex.: !buscar rollon nivea, aerosol nivea)");
   }
 }
 

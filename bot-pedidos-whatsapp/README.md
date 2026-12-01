@@ -40,6 +40,7 @@ Com `SO_VENDEDORES_CADASTRADOS=true` no `.env`, o bot só olha as conversas dess
 - `!pedidos 2026-11-29`: lista de outro dia
 - `!planilha`: o bot te manda o arquivo Excel
 - `!desfazer`: apaga o último pedido registrado (se ele entendeu errado)
+- `!buscar rollon nivea, aerosol nivea`: mostra em qual vendedor e em que dia você pediu cada produto (também funciona com `?` no lugar de `!buscar`)
 - `!ajuda`: mostra os comandos
 
 ## Bom saber

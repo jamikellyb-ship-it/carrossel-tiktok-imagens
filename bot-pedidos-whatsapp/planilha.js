@@ -105,3 +105,39 @@ export function resumo(linhas, dia = hoje()) {
   }
   return txt.trim();
 }
+
+const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+// Procura em todos os dias. Termos separados por vírgula ou "e" viram buscas separadas;
+// dentro de cada termo, todas as palavras precisam aparecer (ignora acento, maiúscula e hífen).
+export async function buscar(consulta) {
+  await fila;
+  const wb = await abrir();
+  const termos = semAcento(consulta).split(/,|\se\s/).map((t) => t.replace(/-/g, "").trim()).filter(Boolean);
+  const resultados = [];
+  for (const termo of termos) {
+    const palavras = termo.split(/\s+/);
+    const achados = [];
+    wb.eachSheet((aba) => {
+      aba.columns = COLUNAS;
+      aba.eachRow((row, n) => {
+        if (n === 1) return;
+        const l = {};
+        for (const c of COLUNAS) l[c.key] = row.getCell(c.key).value ?? "";
+        const texto = semAcento(`${l.produto} ${l.marca}`).replace(/-/g, "");
+        if (palavras.every((p) => texto.includes(p))) achados.push({ dia: aba.name, ...l });
+      });
+    });
+    resultados.push({ termo, achados: achados.sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)) });
+  }
+  return resultados;
+}
+
+export function textoBusca(resultados) {
+  return resultados.map(({ termo, achados }) => {
+    if (!achados.length) return `🔎 *${termo}*: não encontrei nenhum pedido.`;
+    const linhas = achados.slice(0, 5).map((a) =>
+      `• ${a.dia.split("-").reverse().join("/")} ${a.hora}: *${a.vendedor || "?"}* (${a.empresa || "sem empresa"}): ${a.quantidade} ${a.unidade} ${a.produto} ${a.marca}`.replace(/ +/g, " "));
+    return `🔎 *${termo}*\n${linhas.join("\n")}${achados.length > 5 ? `\n…e mais ${achados.length - 5}` : ""}`;
+  }).join("\n\n");
+}
